@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI PDF Insight Generator</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      body {
+        margin: 0;
+        background: linear-gradient(135deg, #07111f, #13233b);
+        color: #f5f7fb;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 4rem;
+      }
+      .card {
+        background: rgba(10, 20, 36, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        padding: 1.75rem;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+      }
+      form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+      }
+      input[type="file"] {
+        flex: 1 1 220px;
+      }
+      button {
+        border: none;
+        border-radius: 999px;
+        padding: 0.8rem 1.2rem;
+        background: linear-gradient(90deg, #4f8cff, #6f5cff);
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .grid {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        margin-top: 1.5rem;
+      }
+      .panel {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 16px;
+        padding: 1rem;
+      }
+      pre {
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-family: Consolas, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="card">
+        <h1>AI PDF Insight Generator</h1>
+        <p>Upload a PDF and instantly extract a compact summary, topic highlights, and follow-up questions.</p>
+        <form id="upload-form">
+          <input id="pdf-file" name="file" type="file" accept="application/pdf" required />
+          <button type="submit">Generate insights</button>
+        </form>
+        <div id="status" style="margin-top: 1rem; color: #bcd0ff;"></div>
+      </section>
+
+      <section id="results" class="grid" style="margin-top: 1.5rem;"></section>
+    </main>
+
+    <script>
+      const form = document.getElementById('upload-form');
+      const status = document.getElementById('status');
+      const results = document.getElementById('results');
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const fileInput = document.getElementById('pdf-file');
+        if (!fileInput.files.length) {
+          status.textContent = 'Choose a PDF first.';
+          return;
+        }
+
+        status.textContent = 'Processing PDF...';
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        try {
+          const response = await fetch('/upload', { method: 'POST', body: formData });
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.detail || 'Unable to process PDF.');
+          }
+
+          results.innerHTML = `
+            <div class="panel"><h3>Summary</h3><p>${data.summary}</p></div>
+            <div class="panel"><h3>Key points</h3><ul>${data.key_points.map((point) => `<li>${point}</li>`).join('')}</ul></div>
+            <div class="panel"><h3>Topics</h3><ul>${data.topics.map((topic) => `<li>${topic}</li>`).join('')}</ul></div>
+            <div class="panel"><h3>Questions</h3><ul>${data.questions.map((question) => `<li>${question}</li>`).join('')}</ul></div>
+            <div class="panel"><h3>Metadata</h3><p>Pages: ${data.page_count}</p><p>Words: ${data.word_count}</p></div>
+            <div class="panel"><h3>Preview</h3><pre>${data.preview}</pre></div>
+          `;
+          status.textContent = `Completed for ${data.filename}.`;
+        } catch (error) {
+          status.textContent = error.message;
+          results.innerHTML = '';
+        }
+      });
+    </script>
+  </body>
+</html>
